@@ -1,0 +1,1 @@
+"""Per-client workspace provisioning for the onboarding plugin. Filled in a later task."""
