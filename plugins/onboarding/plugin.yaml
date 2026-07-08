@@ -1,0 +1,8 @@
+name: onboarding
+version: "0.1.0"
+description: "Telegram client-workspace auto-provisioning. Intercepts unregistered /start, forwards an approval request to the admin chat, and on approval provisions an isolated per-client Docker sandbox (workspace rw + shared building-blocks ro) and grants access via PairingStore. Admin slash-commands (/approve, /deny, /newuser, /revoke) gated by chat_id."
+author: "Yuki-az-23"
+hooks:
+  - pre_gateway_dispatch
+  - pre_tool_call
+  - on_session_reset

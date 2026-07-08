@@ -1,0 +1,1 @@
+"""Audit logging for the onboarding plugin. Filled in a later task."""

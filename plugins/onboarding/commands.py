@@ -1,0 +1,1 @@
+"""Admin slash-commands (/approve, /deny, /newuser, /revoke) for the onboarding plugin. Filled in a later task."""
