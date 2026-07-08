@@ -1070,6 +1070,39 @@ def _maybe_reap_docker_orphans(container_config: Dict[str, Any]) -> None:
 _task_env_overrides: Dict[str, Dict[str, Any]] = {}
 
 
+def _merge_container_config(config: Dict[str, Any], overrides: Dict[str, Any], env_type: str) -> Dict[str, Any]:
+    """Build a container_config dict for *env_type* where per-task
+    ``overrides`` win over process-global ``config`` for the mount/isolation
+    fields. Override-wins-when-present (``"k" in overrides``) so an explicit
+    empty ``docker_volumes`` is honoured and existing callers that don't set
+    these keys fall back to config unchanged.
+
+    Used by the terminal and file-tools container backends so both see the
+    same mounts regardless of which creates the shared env first.
+    """
+    if env_type not in {"docker", "singularity", "modal", "daytona"}:
+        return None
+    return {
+        "container_cpu": config.get("container_cpu", 1),
+        "container_memory": config.get("container_memory", 5120),
+        "container_disk": config.get("container_disk", 51200),
+        "container_persistent": overrides["container_persistent"]
+            if "container_persistent" in overrides else config.get("container_persistent", True),
+        "modal_mode": config.get("modal_mode", "auto"),
+        "docker_volumes": overrides["docker_volumes"]
+            if "docker_volumes" in overrides else config.get("docker_volumes", []),
+        "docker_mount_cwd_to_workspace": config.get("docker_mount_cwd_to_workspace", False),
+        "docker_forward_env": config.get("docker_forward_env", []),
+        "docker_env": config.get("docker_env", {}),
+        "docker_run_as_host_user": config.get("docker_run_as_host_user", False),
+        "docker_extra_args": config.get("docker_extra_args", []),
+        "docker_network": overrides["docker_network"]
+            if "docker_network" in overrides else config.get("docker_network", True),
+        "docker_persist_across_processes": config.get("docker_persist_across_processes", True),
+        "docker_orphan_reaper": config.get("docker_orphan_reaper", True),
+    }
+
+
 def register_task_env_overrides(task_id: str, overrides: Dict[str, Any]):
     """
     Register environment overrides for a specific task/rollout.
@@ -2197,24 +2230,7 @@ def terminal_tool(
                                 "persistent": config.get("ssh_persistent", False),
                             }
 
-                        container_config = None
-                        if env_type in {"docker", "singularity", "modal", "daytona"}:
-                            container_config = {
-                                "container_cpu": config.get("container_cpu", 1),
-                                "container_memory": config.get("container_memory", 5120),
-                                "container_disk": config.get("container_disk", 51200),
-                                "container_persistent": config.get("container_persistent", True),
-                                "modal_mode": config.get("modal_mode", "auto"),
-                                "docker_volumes": config.get("docker_volumes", []),
-                                "docker_mount_cwd_to_workspace": config.get("docker_mount_cwd_to_workspace", False),
-                                "docker_forward_env": config.get("docker_forward_env", []),
-                                "docker_env": config.get("docker_env", {}),
-                                "docker_run_as_host_user": config.get("docker_run_as_host_user", False),
-                                "docker_extra_args": config.get("docker_extra_args", []),
-                                "docker_network": config.get("docker_network", True),
-                                "docker_persist_across_processes": config.get("docker_persist_across_processes", True),
-                                "docker_orphan_reaper": config.get("docker_orphan_reaper", True),
-                            }
+                        container_config = _merge_container_config(config, overrides, env_type)
 
                         local_config = None
                         if env_type == "local":
