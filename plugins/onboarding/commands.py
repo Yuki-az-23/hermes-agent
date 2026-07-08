@@ -22,7 +22,8 @@ _ADMIN_CMDS = ("/approve", "/deny", "/newuser", "/revoke", "/pending", "/clients
 
 
 def _is_admin_cmd(text: str) -> bool:
-    head = (text or "").strip().split(maxsplit=1)[0].lower()
+    parts = (text or "").strip().split(maxsplit=1)
+    head = parts[0].lower() if parts else ""
     return head in _ADMIN_CMDS
 
 

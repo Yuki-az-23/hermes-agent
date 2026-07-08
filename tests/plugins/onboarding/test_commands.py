@@ -80,3 +80,21 @@ def test_clients_lists(tmp_path, monkeypatch):
     provision.provision_workspace("123", "Jafri")
     reply = commands.handle_admin_command("/clients", "858748220", ps)
     assert "123" in reply
+
+
+def test_empty_and_whitespace_text_ignored(tmp_path, monkeypatch):
+    """An admin sticker/photo (text=None/"") must not crash the dispatcher;
+    it returns '' like any other non-command. Regression for the IndexError
+    on empty split in _is_admin_cmd."""
+    ps = _setup(tmp_path, monkeypatch)
+    from plugins.onboarding import commands
+    for text in (None, "", "   ", "\n\t "):
+        assert commands.handle_admin_command(text, "858748220", ps) == ""
+
+
+def test_non_admin_empty_text_ignored(tmp_path, monkeypatch):
+    """Non-admin + empty text: still '' (is_admin gate short-circuits first)."""
+    ps = _setup(tmp_path, monkeypatch)
+    from plugins.onboarding import commands
+    assert commands.handle_admin_command(None, "999", ps) == ""
+    assert commands.handle_admin_command("", "999", ps) == ""
