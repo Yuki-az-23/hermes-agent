@@ -47,3 +47,24 @@ def test_client_workspace_path_under_clients_dir(tmp_path, monkeypatch):
     from plugins.onboarding import security
     p = security.client_workspace_path("123")
     assert p == tmp_path / "clients" / "123"
+
+
+def test_client_container_volumes_rejects_unsafe_id(tmp_path, monkeypatch):
+    """Path-traversal defense: a non-numeric/empty chat_id must not become a
+    bind-mount source path (would mount ../admin or the whole clients dir)."""
+    monkeypatch.setenv("HERMES_ONBOARDING_CLIENTS_DIR", str(tmp_path / "clients"))
+    monkeypatch.setenv("HERMES_ONBOARDING_BUILDING_BLOCKS_DIR", str(tmp_path / "bb"))
+    from plugins.onboarding import security
+    import pytest
+    for bad in ("", "../admin", "..", "a/b", "foo", "-100", None):
+        with pytest.raises(ValueError):
+            security.client_container_volumes(bad)
+
+
+def test_client_workspace_path_rejects_unsafe_id(tmp_path, monkeypatch):
+    monkeypatch.setenv("HERMES_ONBOARDING_CLIENTS_DIR", str(tmp_path / "clients"))
+    from plugins.onboarding import security
+    import pytest
+    for bad in ("", "../admin", "..", "a/b", "foo", "-100"):
+        with pytest.raises(ValueError):
+            security.client_workspace_path(bad)

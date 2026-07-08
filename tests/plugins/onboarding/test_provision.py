@@ -59,3 +59,19 @@ def test_revoke_marks_status(tmp_path, monkeypatch):
     provision.revoke_workspace("123")
     reg = json.loads((tmp_path / "clients" / "registry.json").read_text())
     assert reg["123"]["status"] == "revoked"
+
+
+def test_provision_rejects_unsafe_id(tmp_path, monkeypatch):
+    """Path-traversal defense: a non-numeric chat_id must not become a clients
+    subdirectory (would write clients/../admin/ etc). Fails closed — raises
+    before touching the filesystem, so no partial dir is created."""
+    monkeypatch.setenv("HERMES_ONBOARDING_CLIENTS_DIR", str(tmp_path / "clients"))
+    monkeypatch.setenv("HERMES_ONBOARDING_TEMPLATE_DIR", str(_make_template(tmp_path)))
+    from plugins.onboarding import provision
+    for bad in ("", "../admin", "..", "a/b", "foo", "-100"):
+        with pytest.raises(ValueError):
+            provision.provision_workspace(bad, "x")
+    # Nothing was provisioned.
+    assert not (tmp_path / "clients").exists() or not any(
+        p.name not in ("registry.json",) for p in (tmp_path / "clients").iterdir()
+    ) if (tmp_path / "clients").exists() else True

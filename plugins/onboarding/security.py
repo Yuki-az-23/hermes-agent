@@ -20,6 +20,16 @@ def is_admin(chat_id) -> bool:
     return bool(aid) and str(chat_id) == str(aid)
 
 
+def is_safe_client_id(chat_id) -> bool:
+    """A client id must be a non-empty digit string. Telegram chat_ids are
+    numeric; rejecting anything else closes a path-traversal vector (e.g.
+    '../admin', '..', 'a/b', '') at the boundary that decides which host
+    directory gets bind-mounted into a client container or written under
+    clients_dir. This is the strictest rule that admits every real chat_id."""
+    s = str(chat_id)
+    return bool(s) and s.isdigit()
+
+
 def _state_dir() -> Path:
     d = clients_dir().parent / "onboarding"
     d.mkdir(parents=True, exist_ok=True)
@@ -79,6 +89,8 @@ def client_workspace_path(chat_id) -> Path:
     folder is mounted rw at /workspace in the client's container, so the
     template's .claude/, 01_enterprice/, 02_SandBox/, 03_social/ all appear
     under /workspace for the agent."""
+    if not is_safe_client_id(chat_id):
+        raise ValueError(f"unsafe client id: {chat_id!r}")
     return clients_dir() / str(chat_id)
 
 
@@ -87,6 +99,8 @@ def client_container_volumes(chat_id) -> List[str]:
     Bind SOURCES are host-absolute paths (the Docker daemon resolves them, not
     the gateway container); TARGETS are in-sibling-container paths. These are
     the ONLY mounts — .env, other profiles, other clients are absent."""
+    if not is_safe_client_id(chat_id):
+        raise ValueError(f"unsafe client id: {chat_id!r}")
     ws = str(host_clients_dir() / str(chat_id))
     bb = str(host_building_blocks_dir())
     return [

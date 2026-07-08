@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import List
 
 from plugins.onboarding.config import clients_dir, template_dir
+from plugins.onboarding.security import is_safe_client_id
 
 
 def _registry_path() -> Path:
@@ -40,6 +41,10 @@ def provision_workspace(chat_id, name: str = "") -> Path:
     The copied folder IS the workspace (mounted rw at /workspace). Idempotent:
     re-provisioning an active client is a no-op + log; dirs_exist_ok=True
     makes a re-provision after a partial failure safe."""
+    if not is_safe_client_id(chat_id):
+        # Fail closed BEFORE touching the filesystem: a non-numeric chat_id
+        # (e.g. '../admin') must never become a clients/ subdirectory.
+        raise ValueError(f"unsafe client id: {chat_id!r}")
     reg = _load_registry()
     key = str(chat_id)
     if key in reg and reg[key].get("status") == "active":
