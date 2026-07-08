@@ -72,9 +72,14 @@ async def on_pre_gateway_dispatch(event, gateway, session_store, **kwargs):
         return None
 
     # 4. Approved client: register per-session docker override, then allow.
+    #    Fail-closed: if the sandbox override can't be registered, DENY the
+    #    turn rather than run it unsandboxed in the default environment.
     if pairing_store is not None and pairing_store.is_approved("telegram", user_id):
-        _register_client_override(event, gateway, session_store, chat_id)
-        return None
+        if _register_client_override(event, gateway, session_store, chat_id):
+            return None
+        append_audit("sandbox-unavailable", chat_id, admin_chat_id(),
+                      "override registration failed; denied")
+        return {"action": "skip", "reason": "onboarding-sandbox-unavailable"}
 
     # 5. Denylisted: skip silently.
     if is_denylisted(chat_id):
@@ -103,17 +108,19 @@ async def on_pre_gateway_dispatch(event, gateway, session_store, **kwargs):
     return {"action": "skip", "reason": "onboarding-pending"}
 
 
-def _register_client_override(event, gateway, session_store, chat_id):
-    """Stamp the client's session with a per-session Docker env override so
-    terminal + file tools run inside the client's sandbox container."""
+def _register_client_override(event, gateway, session_store, chat_id) -> bool:
+    """Register the client's per-session Docker env override so terminal +
+    file tools run inside their sandbox container. Returns True on success,
+    False if the override could NOT be registered (caller must fail-closed)."""
     if register_task_env_overrides is None:
-        return
+        logger.warning("onboarding: terminal_tool unavailable; cannot sandbox %s", chat_id)
+        return False
     try:
         entry = session_store.get_or_create_session(event.source)
         session_id = entry.session_id
     except Exception as e:
         logger.warning("onboarding: session lookup failed for %s: %s", chat_id, e)
-        return
+        return False
     register_task_env_overrides(session_id, {
         "docker_image": client_docker_image(),
         "cwd": "/workspace",
@@ -121,6 +128,7 @@ def _register_client_override(event, gateway, session_store, chat_id):
         "docker_network": client_docker_network(),
         "container_persistent": True,
     })
+    return True
 
 
 def on_pre_tool_call(tool_name="", args=None, **kwargs):
