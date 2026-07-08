@@ -35,9 +35,37 @@ services:
     network_mode: host
     volumes:
       - ~/.hermes:/opt/data
+      # Docker socket — lets the gateway spawn sibling per-client containers on the
+      # host daemon. SECURITY: this grants the gateway container Docker-daemon access
+      # on the host (equivalent to root on the host). Only deploy on a host you trust
+      # the gateway to control. See website/docs/user-guide/features/onboarding.md.
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Host workspace tree — the onboarding plugin reads/writes through the in-gateway
+      # paths below (shutil.copytree, registry.json). The in-gateway env vars point at
+      # /hermes_data/... which is this mount.
+      - D:/Hermes:/hermes_data
     environment:
       - HERMES_UID=${HERMES_UID:-10000}
       - HERMES_GID=${HERMES_GID:-10000}
+      # --- Onboarding / per-client workspace provisioning (see
+      # website/docs/user-guide/features/onboarding.md) ---
+      # Terminal backend — the gateway spawns each client in its own container.
+      - TERMINAL_ENV=docker
+      - TERMINAL_DOCKER_IMAGE=hermes-agent:latest
+      # Admin chat id (from shell env or gitignored .env next to this file).
+      - HERMES_ONBOARDING_ADMIN_CHAT_ID=${HERMES_ONBOARDING_ADMIN_CHAT_ID}
+      # "0" = use the host's default Docker network for sibling client containers.
+      - HERMES_ONBOARDING_CLIENT_NETWORK=0
+      # In-gateway paths — the plugin reads/writes through these (shutil.copytree,
+      # registry.json). They point at the /hermes_data mount above.
+      - HERMES_ONBOARDING_CLIENTS_DIR=/hermes_data/01_clients
+      - HERMES_ONBOARDING_BUILDING_BLOCKS_DIR=/hermes_data/02_building_blocks/Build_block
+      - HERMES_ONBOARDING_TEMPLATE_DIR=/hermes_data/01_clients/New-ACCOUNT-TAMPLEATE
+      # Host-absolute paths — bind-mount SOURCES for the sibling client containers the
+      # gateway spawns. The Docker daemon (not the gateway container) resolves these,
+      # so they must be the real Windows host paths. Set via shell env or .env.
+      - HERMES_ONBOARDING_HOST_CLIENTS_DIR=${HERMES_ONBOARDING_HOST_CLIENTS_DIR}
+      - HERMES_ONBOARDING_HOST_BUILDING_BLOCKS_DIR=${HERMES_ONBOARDING_HOST_BUILDING_BLOCKS_DIR}
       # To expose the OpenAI-compatible API server beyond localhost,
       # uncomment BOTH lines (API_SERVER_KEY is mandatory for auth):
       # - API_SERVER_HOST=0.0.0.0
