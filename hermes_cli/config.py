@@ -387,7 +387,9 @@ def detect_install_method(project_root: Optional[Path] = None) -> str:
     The install method describes *the binary that is running*, but
     ``$HERMES_HOME`` is a shared DATA directory — the Docker docs deliberately
     bind-mount it (``~/.hermes:/opt/data``) so config/sessions/memory persist
-    and can be shared with a host-side Desktop/CLI install. When a
+    and can be shared with a host-side Desktop/CLI install. The host source is
+    configurable (e.g. ``D:/Hermes/00_admin:/opt/data``); the in-container
+    ``/opt/data`` target is fixed by the image. When a
     containerised gateway and a host install share one ``$HERMES_HOME``, a
     home-scoped stamp is a single slot describing two different installs:
     the container stamps ``docker`` on every boot, the host install then reads

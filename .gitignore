@@ -1,5 +1,6 @@
 .DS_Store
 /venv/
+.claude
 /venv.old/
 /_pycache/
 *.pyc*

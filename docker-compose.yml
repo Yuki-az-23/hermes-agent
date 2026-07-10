@@ -34,7 +34,11 @@ services:
     restart: unless-stopped
     network_mode: host
     volumes:
-      - ~/.hermes:/opt/data
+      # Admin HERMES_HOME — the gateway's full state (config.yaml, sessions,
+      # state.db, skills, memory, node, auth) lives here, NOT in ~/.hermes. Kept
+      # under D:/Hermes alongside the onboarding client tree (01_clients,
+      # 02_building_blocks) so all operator + client data shares one root.
+      - D:/Hermes/00_admin:/opt/data
       # Docker socket — lets the gateway spawn sibling per-client containers on the
       # host daemon. SECURITY: this grants the gateway container Docker-daemon access
       # on the host (equivalent to root on the host). Only deploy on a host you trust
@@ -96,7 +100,11 @@ services:
     depends_on:
       - gateway
     volumes:
-      - ~/.hermes:/opt/data
+      # Admin HERMES_HOME — the gateway's full state (config.yaml, sessions,
+      # state.db, skills, memory, node, auth) lives here, NOT in ~/.hermes. Kept
+      # under D:/Hermes alongside the onboarding client tree (01_clients,
+      # 02_building_blocks) so all operator + client data shares one root.
+      - D:/Hermes/00_admin:/opt/data
     environment:
       - HERMES_UID=${HERMES_UID:-10000}
       - HERMES_GID=${HERMES_GID:-10000}

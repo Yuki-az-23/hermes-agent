@@ -37,6 +37,21 @@ sources must be **host-absolute paths**, not in-gateway paths. That's why the
 configuration splits in-gateway paths (for the plugin's `shutil.copytree` /
 `registry.json` writes) from host paths (for the Docker daemon's bind-mounts).
 
+### Two mounts under `D:/Hermes` — don't confuse them
+
+`D:/Hermes` holds **two separate bind mounts** with different in-container
+targets. Mixing them up is the usual cause of "the agent created files in the
+wrong place":
+
+| Host path | In-container | Holds |
+|---|---|---|
+| `D:/Hermes/00_admin` | `/opt/data` (= `HERMES_HOME`) | The **gateway's own state**: `config.yaml`, `sessions/`, `state.db`, `skills/`, memory, node runtime, auth, the gateway `.env`. Everything the agent itself creates/reads lands here. |
+| `D:/Hermes` | `/hermes_data` | The **onboarding client tree** only: `01_clients/`, `02_building_blocks/`. Reached solely via the `HERMES_ONBOARDING_*` env vars below. |
+
+The admin's `HERMES_HOME` does **not** live in `~/.hermes` in this deployment —
+it was moved to `D:/Hermes/00_admin` so all operator + client data shares one
+root. `~/.hermes` is kept only as a pre-migration backup.
+
 ### Trust boundary — Docker socket mount
 
 Mounting `/var/run/docker.sock` into the gateway container grants the gateway

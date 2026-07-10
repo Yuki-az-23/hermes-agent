@@ -164,7 +164,7 @@ Or if you have already opened a terminal in your running container (via Docker D
 
 ## Persistent volumes
 
-The `/opt/data` volume is the single source of truth for all Hermes state. It maps to your host's `~/.hermes/` directory and contains:
+The `/opt/data` volume is the single source of truth for all Hermes state. It maps to your host's `~/.hermes/` directory by default and contains:
 
 | Path | Contents |
 |------|----------|
@@ -179,6 +179,16 @@ The `/opt/data` volume is the single source of truth for all Hermes state. It ma
 | `hooks/` | Event hooks |
 | `logs/` | Runtime logs |
 | `skins/` | Custom CLI skins |
+
+:::tip The host bind source is configurable
+`~/.hermes` is only the **default** host path for `/opt/data` — it is not required.
+The in-container target `/opt/data` (and `HERMES_HOME`) is fixed by the image, but
+the host directory you bind to it is your choice. To keep all operator data on a
+specific drive/folder, bind that folder instead, e.g.
+`-v D:/Hermes/00_admin:/opt/data`. The [onboarding runbook](./features/onboarding.md)
+documents one such layout where the gateway's `HERMES_HOME` (`D:/Hermes/00_admin`)
+and the client workspace tree (`D:/Hermes`) live side-by-side under a single root.
+:::
 
 ### Immutable install tree
 
