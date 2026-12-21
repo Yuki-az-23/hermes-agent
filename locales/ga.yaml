@@ -816,6 +816,8 @@ gateway:
   pause:
     resumed: "▶️ Atosaithe — glactar le hobair nua arís."
     not_paused: "Ní raibh Hermes ar sos."
+    pause_failed: "⚠️ Níorbh fhéidir cur ar sos: tá Hermes fós ag rith mar is gnách ({error})."
+    resume_failed: "⚠️ Níorbh fhéidir atosú: tá Hermes fós ar sos ({error})."
     reason_suffix: " (cúis: {reason})"
     already_paused: "⏸️ Tá Hermes ar sos cheana féin{suffix}. Úsáid `/pause off` chun atosú."
     paused: "⏸️ Ar sos{suffix}. Tá obair nua cron/kanban/gateway ar fionraí; críochnaíonn obair atá ar siúl mar is gnách. Úsáid `/pause off` chun atosú."

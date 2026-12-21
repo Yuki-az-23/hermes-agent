@@ -384,3 +384,53 @@ def test_profile_gateway_honors_canonical_root_estop(tmp_path, monkeypatch):
     assert estop.is_engaged() is True  # still held by profile sentinel
     estop.disengage()
     assert estop.is_engaged() is False
+
+
+# ── a pause/resume that did not happen is never reported as done ────────────
+
+
+@pytest.fixture
+def unwritable_sentinel(hermes_home, monkeypatch):
+    """Creating or removing the sentinel fails; every other file still works."""
+    from pathlib import Path
+
+    def _refuse(name):
+        real = getattr(Path, name)
+
+        def _call(self, *args, **kwargs):
+            if self.name == estop.SENTINEL_NAME:
+                raise PermissionError(13, "Permission denied", str(self))
+            return real(self, *args, **kwargs)
+        return _call
+
+    def _arm():
+        for name in ("write_text", "touch", "unlink"):
+            monkeypatch.setattr(Path, name, _refuse(name))
+    return _arm
+
+
+def test_failed_pause_is_not_reported_as_paused(unwritable_sentinel, capsys):
+    from hermes_cli.subcommands.pause import cmd_pause
+
+    unwritable_sentinel()
+    reply = estop.pause_command("maintenance")
+    rc = cmd_pause(argparse.Namespace(reason="maintenance"))
+    assert estop.is_engaged() is False
+    assert reply != estop.t("gateway.pause.paused", suffix=estop.t("gateway.pause.reason_suffix", reason="maintenance"))
+    assert "Permission denied" in reply
+    assert rc == 1
+    assert "Hermes paused" not in capsys.readouterr().out
+
+
+def test_failed_resume_is_not_reported_as_lifted_or_never_paused(unwritable_sentinel, capsys):
+    from hermes_cli.subcommands.pause import cmd_resume
+
+    estop.engage("ops")
+    unwritable_sentinel()
+    reply = estop.pause_command("off")
+    rc = cmd_resume(argparse.Namespace())
+    assert estop.is_engaged() is True
+    assert reply not in {estop.t("gateway.pause.not_paused"), estop.t("gateway.pause.resumed")}
+    assert "Permission denied" in reply
+    assert rc == 1
+    assert "not paused" not in capsys.readouterr().out

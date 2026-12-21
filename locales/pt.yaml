@@ -816,6 +816,8 @@ gateway:
   pause:
     resumed: "▶️ Retomado — novo trabalho é aceito novamente."
     not_paused: "O Hermes não estava pausado."
+    pause_failed: "⚠️ Não foi possível pausar: o Hermes continua a funcionar normalmente ({error})."
+    resume_failed: "⚠️ Não foi possível retomar: o Hermes continua pausado ({error})."
     reason_suffix: " (motivo: {reason})"
     already_paused: "⏸️ O Hermes já está pausado{suffix}. Use `/pause off` para retomar."
     paused: "⏸️ Pausado{suffix}. Novo trabalho de cron/kanban/gateway está em espera; o trabalho em andamento termina normalmente. Use `/pause off` para retomar."

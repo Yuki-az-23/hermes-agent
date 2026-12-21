@@ -1,0 +1,71 @@
+name: Fork CI
+
+# Fork-only. Every upstream workflow asks for Blacksmith runners, which this fork does not have, so
+# their jobs stay queued forever. This one uses GitHub-hosted runners: the lint gate, plus the test
+# files that a pull request changes or that import a module it changes. It is not the full suite.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    if: github.repository == 'Yuki-az-23/hermes-agent'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-pm
+      - name: Install pinned ruff + ty
+        uses: ./.github/actions/retry
+        with:
+          command: python -m scripts.ci.python_packages "$(python -m scripts.code_health --print-pins)" "$(python scripts/ci/lint_baseline.py ty-pin)"
+      # HEAD is the merge commit of the pull request; its first parent is the base branch tip.
+      - run: python scripts/check --base HEAD^1
+
+  test:
+    name: Affected tests (${{ matrix.slice }}/4)
+    if: github.repository == 'Yuki-az-23/hermes-agent'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        slice: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Pick the affected test files
+        id: pick
+        env:
+          SLICE: ${{ matrix.slice }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/fork_affected_tests.py --base HEAD^1 --slice "$SLICE/4" > "$RUNNER_TEMP/tests.txt"
+          cat "$RUNNER_TEMP/tests.txt"
+          echo "count=$(wc -l < "$RUNNER_TEMP/tests.txt")" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/setup-pm
+        if: steps.pick.outputs.count != '0'
+        with:
+          packages: pnpm
+          extras: '["all", "anthropic", "bedrock", "mistral", "fal", "modal", "daytona", "vercel", "parallel-web", "keychain"]'
+          test-environment: 'true'
+      - name: Run them
+        # An empty list must never reach run_tests.sh: without a path it runs the whole suite.
+        if: steps.pick.outputs.count != '0'
+        env:
+          HERMES_TEST_FILE_TIMEOUT: 600
+        run: xargs -a "$RUNNER_TEMP/tests.txt" scripts/run_tests.sh

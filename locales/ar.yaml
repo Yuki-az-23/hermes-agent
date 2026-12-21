@@ -816,6 +816,8 @@ gateway:
   pause:
     resumed: "▶️ تم الاستئناف — يُقبل العمل الجديد مجددًا."
     not_paused: "لم يكن Hermes متوقفًا مؤقتًا."
+    pause_failed: "⚠️ تعذّر الإيقاف المؤقت: لا يزال Hermes يعمل بشكل طبيعي ({error})."
+    resume_failed: "⚠️ تعذّر الاستئناف: لا يزال Hermes متوقفًا مؤقتًا ({error})."
     reason_suffix: " (السبب: {reason})"
     already_paused: "⏸️ Hermes متوقّف مؤقتًا بالفعل{suffix}. استخدم `/pause off` للاستئناف."
     paused: "⏸️ تم الإيقاف المؤقت{suffix}. أعمال cron/كانبان/البوّابة الجديدة معلّقة؛ والأعمال الجارية تُكمَل كالمعتاد. استخدم `/pause off` للاستئناف."

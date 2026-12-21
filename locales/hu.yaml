@@ -826,6 +826,8 @@ gateway:
   pause:
     resumed: "▶️ Folytatás — újra fogadjuk az új munkát."
     not_paused: "A Hermes nem volt szüneteltetve."
+    pause_failed: "⚠️ Nem sikerült szüneteltetni: a Hermes továbbra is normálisan fut ({error})."
+    resume_failed: "⚠️ Nem sikerült folytatni: a Hermes továbbra is szünetel ({error})."
     reason_suffix: " (ok: {reason})"
     already_paused: "⏸️ A Hermes már szünetel{suffix}. Folytatás: `/pause off`."
     paused: "⏸️ Szüneteltetve{suffix}. Az új cron-/kanban-/átjárómunka várakozik; a folyamatban lévő munka rendesen befejeződik. Folytatás: `/pause off`."

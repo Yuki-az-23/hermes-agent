@@ -816,6 +816,8 @@ gateway:
   pause:
     resumed: "▶️ 재개됨 — 새 작업을 다시 받아요."
     not_paused: "Hermes는 일시 중지 상태가 아니었어요."
+    pause_failed: "⚠️ 일시 중지하지 못했어요. Hermes가 계속 정상 실행 중이에요 ({error})."
+    resume_failed: "⚠️ 재개하지 못했어요. Hermes가 아직 일시 중지 상태예요 ({error})."
     reason_suffix: " (이유: {reason})"
     already_paused: "⏸️ Hermes는 이미 일시 중지되어 있어요{suffix}. 재개하려면 `/pause off`를 사용하세요."
     paused: "⏸️ 일시 중지됨{suffix}. 새 크론/칸반/게이트웨이 작업은 보류되고, 진행 중인 작업은 정상적으로 끝나요. 재개하려면 `/pause off`를 사용하세요."

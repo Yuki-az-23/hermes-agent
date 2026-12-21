@@ -816,6 +816,8 @@ gateway:
   pause:
     resumed: "▶️ Hervat — nuwe werk word weer aanvaar."
     not_paused: "Hermes was nie gepouseer nie."
+    pause_failed: "⚠️ Kon nie pouseer nie: Hermes loop steeds normaal ({error})."
+    resume_failed: "⚠️ Kon nie hervat nie: Hermes is steeds gepouseer ({error})."
     reason_suffix: " (rede: {reason})"
     already_paused: "⏸️ Hermes is reeds gepouseer{suffix}. Gebruik `/pause off` om te hervat."
     paused: "⏸️ Gepouseer{suffix}. Nuwe cron-/kanban-/gateway-werk is opgeskort; werk wat reeds loop, word normaal voltooi. Gebruik `/pause off` om te hervat."

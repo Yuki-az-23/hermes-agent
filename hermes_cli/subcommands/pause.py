@@ -9,6 +9,7 @@ notice. ``resume`` removes it and operation resumes on the next tick — no rest
 from __future__ import annotations
 
 import argparse
+import sys
 
 
 def cmd_pause(args: argparse.Namespace) -> int:
@@ -17,7 +18,11 @@ def cmd_pause(args: argparse.Namespace) -> int:
 
     reason = getattr(args, "reason", None)
     already = is_engaged()
-    path = engage(reason=reason)
+    try:
+        path = engage(reason=reason)
+    except OSError as exc:
+        print(f"✗ Hermes is NOT paused: could not write the pause sentinel: {exc}", file=sys.stderr)
+        return 1
     state = get_state() or {}
     verb = "Still paused" if already else "Hermes paused"
     detail = f" — reason: {state['reason']}" if state.get("reason") else ""
@@ -34,7 +39,12 @@ def cmd_resume(args: argparse.Namespace) -> int:
     """Disengage the global emergency stop."""
     from agent.estop import disengage, sentinel_path
 
-    if disengage():
+    try:
+        lifted = disengage()
+    except OSError as exc:
+        print(f"✗ Hermes is still paused: could not remove the pause sentinel: {exc}", file=sys.stderr)
+        return 1
+    if lifted:
         print("▶️  Hermes resumed — dispatch picks up on the next tick.")
     else:
         print(f"Hermes is not paused (no sentinel at {sentinel_path()}).")

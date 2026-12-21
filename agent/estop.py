@@ -77,7 +77,8 @@ def is_engaged() -> bool:
 
 
 def engage(reason: Optional[str] = None) -> Path:
-    """Create the ESTOP sentinel. Idempotent; re-engaging updates the file."""
+    """Create the ESTOP sentinel. Idempotent; re-engaging updates the file. Raises ``OSError`` when
+    nothing could be written and Hermes is therefore NOT paused."""
     path = sentinel_path()
     payload = {"engaged_at": datetime.now(UTC).isoformat(), "reason": reason or None}
     try:
@@ -86,18 +87,26 @@ def engage(reason: Optional[str] = None) -> Path:
     except OSError:
         with suppress(OSError):  # Best effort: an empty/partial sentinel still pauses (fail safe).
             path.touch(exist_ok=True)
+        if not is_engaged():
+            raise
     return path
 
 
 def disengage() -> bool:
-    """Remove every visible sentinel (process-local and fleet-root)."""
+    """Remove every visible sentinel (process-local and fleet-root). Raises ``OSError`` when one
+    could not be removed and Hermes is therefore still paused."""
     lifted = False
+    failure: Optional[OSError] = None
     for path in _candidate_sentinel_paths():
         try:
             path.unlink()
             lifted = True
-        except (OSError, AttributeError):
+        except (FileNotFoundError, NotADirectoryError, AttributeError):
             continue
+        except OSError as exc:
+            failure = failure or exc
+    if failure is not None and is_engaged():
+        raise failure
     return lifted
 
 
@@ -137,12 +146,20 @@ def pause_command(args: str) -> str:
     sentinel is global, so the effect is the same wherever it is typed."""
     args = args.strip()
     if args.lower() in {"off", "resume", "stop", "disengage"}:
-        return t("gateway.pause.resumed") if disengage() else t("gateway.pause.not_paused")
+        try:
+            return t("gateway.pause.resumed") if disengage() else t("gateway.pause.not_paused")
+        except OSError as exc:
+            logger.warning("Could not lift the pause", exc_info=True)
+            return t("gateway.pause.resume_failed", error=exc)
     state = get_state()
     if state is not None and not args:
         suffix = t("gateway.pause.reason_suffix", reason=state.get("reason")) if state.get("reason") else ""
         return t("gateway.pause.already_paused", suffix=suffix)
-    engage(reason=args or None)
+    try:
+        engage(reason=args or None)
+    except OSError as exc:
+        logger.warning("Could not engage the pause", exc_info=True)
+        return t("gateway.pause.pause_failed", error=exc)
     suffix = t("gateway.pause.reason_suffix", reason=args) if args else ""
     return t("gateway.pause.paused", suffix=suffix)
 

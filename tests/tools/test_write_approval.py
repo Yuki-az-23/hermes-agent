@@ -479,3 +479,28 @@ def test_pending_record_must_match_filename(hermes_home, kind, verb):
 def test_pending_path_requires_eight_lowercase_hex_digits(hermes_home, key):
     with pytest.raises(ValueError):
         wa._pending_path(wa.MEMORY, key)
+
+
+# ---------------------------------------------------------------------------
+# A proposal that was never saved is an error, not "staged" (#158680, #145447)
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("subsystem", ["memory", "skills"])
+def test_unsaved_proposal_is_reported_as_failure(hermes_home, subsystem):
+    from tools.memory_tool import MemoryStore, memory_tool
+    from tools.skill_manager_tool import skill_manage
+
+    _set_approval(subsystem, True)
+    with open(os.path.join(hermes_home, "pending"), "w", encoding="utf-8") as f:
+        f.write("a file where the pending directory belongs")
+    if subsystem == "memory":
+        store = MemoryStore()
+        result = json.loads(memory_tool(action="add", target="memory", content="likes tea", store=store))
+        assert store.memory_entries == []
+    else:
+        result = json.loads(skill_manage(
+            action="create", name="probe", content="---\nname: probe\ndescription: d\n---\n\n# Probe\n\nBody.\n"))
+        assert not os.path.exists(os.path.join(hermes_home, "skills", "probe"))
+    assert wa.list_pending(subsystem) == []
+    assert result.get("success") is False, result
+    assert "pending_id" not in result

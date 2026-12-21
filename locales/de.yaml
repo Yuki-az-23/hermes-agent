@@ -816,6 +816,8 @@ gateway:
   pause:
     resumed: "▶️ Fortgesetzt — neue Arbeit wird wieder angenommen."
     not_paused: "Hermes war nicht pausiert."
+    pause_failed: "⚠️ Pausieren fehlgeschlagen: Hermes läuft normal weiter ({error})."
+    resume_failed: "⚠️ Fortsetzen fehlgeschlagen: Hermes ist weiterhin pausiert ({error})."
     reason_suffix: " (Grund: {reason})"
     already_paused: "⏸️ Hermes ist bereits pausiert{suffix}. Verwenden Sie `/pause off` zum Fortsetzen."
     paused: "⏸️ Pausiert{suffix}. Neue Cron-/Kanban-/Gateway-Arbeit wird zurückgehalten; laufende Arbeit wird normal abgeschlossen. Verwenden Sie `/pause off` zum Fortsetzen."
