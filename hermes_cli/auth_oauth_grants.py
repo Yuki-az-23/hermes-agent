@@ -273,8 +273,8 @@ def strip_cloned_single_use_oauth_grants(profile_dir: Path,
     Called after any path that copies credential files between profiles (``hermes profile create
     --clone-all``, the dashboard/TUI ``mirror_credentials`` flow). API-key pool rows are kept — a
     static key is safe to duplicate. Returns ``{"pool": [...provider ids], "providers": [...],
-    "files": [...]}`` of what was stripped. Never raises: a clone must not fail because hygiene
-    could not run — the caller logs the summary.
+    "files": [...]}`` of what is really gone from disk. Never raises: a clone must not fail because
+    hygiene could not run — a grant that stays behind is logged as a warning and left out of the summary.
     """
     from hermes_cli.auth import _same_path, _save_auth_store
     stripped: dict[str, Any] = {"pool": [], "providers": [], "files": []}
@@ -286,7 +286,7 @@ def strip_cloned_single_use_oauth_grants(profile_dir: Path,
                 target.unlink()
                 stripped["files"].append(name)
         except OSError:
-            logger.debug("Could not remove cloned %s from %s", name, profile_dir, exc_info=True)
+            logger.warning("Could not remove cloned %s from %s", name, profile_dir, exc_info=True)
     auth_path = profile_dir / "auth.json"
     if not auth_path.is_file():
         return stripped
@@ -309,7 +309,7 @@ def strip_cloned_single_use_oauth_grants(profile_dir: Path,
         store = None
     if not isinstance(store, dict):
         return stripped
-    changed = False
+    dropped: dict[str, list[str]] = {"pool": [], "providers": []}
     pool = store.get("credential_pool")
     if isinstance(pool, dict):
         for provider_id in list(pool):
@@ -318,8 +318,7 @@ def strip_cloned_single_use_oauth_grants(profile_dir: Path,
                 continue
             kept = [e for e in entries if not _is_forkable_pool_row(provider_id, e)]
             if len(kept) != len(entries):
-                changed = True
-                stripped["pool"].append(provider_id)
+                dropped["pool"].append(provider_id)
                 if kept:
                     pool[provider_id] = kept
                 else:
@@ -333,16 +332,15 @@ def strip_cloned_single_use_oauth_grants(profile_dir: Path,
             block = providers.get(provider_id)
             if isinstance(block, dict) and _block_tokens(block).get("refresh_token"):
                 del providers[provider_id]
-                stripped["providers"].append(provider_id)
-                changed = True
-    if not changed:
+                dropped["providers"].append(provider_id)
+    if not any(dropped.values()):
         return stripped
     try:
         _save_auth_store(store, target_path=auth_path)
     except Exception:
-        logger.debug(
-            "Failed to strip cloned single-use OAuth grants from %s", auth_path, exc_info=True)
-    return stripped
+        logger.warning("Failed to strip cloned single-use OAuth grants %s from %s", dropped, auth_path, exc_info=True)
+        return stripped
+    return {**stripped, **dropped}
 
 
 _OAUTH_TOKEN_FIELDS = (

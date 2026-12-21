@@ -5827,10 +5827,7 @@ def _define_discord_view_classes() -> None:
         async def _respond(self, interaction: discord.Interaction, answer: str, color: discord.Color, label_key: str):
             if not await self._gate(interaction, resolved_msg=t("platform.discord.prompt.already_answered"), unauth_msg=_unauthorized()):
                 return
-            await self._finalize_embed(
-                interaction, color,
-                t("platform.discord.approval.by_user", label=t(label_key), user=interaction.user.display_name))
-            try:
+            try:  # the answer reaches the updater first: a failed write leaves the card answerable
                 from hermes_constants import get_hermes_home
                 response_path = get_hermes_home() / ".update_response"
                 tmp = response_path.with_suffix(".tmp")
@@ -5838,7 +5835,12 @@ def _define_discord_view_classes() -> None:
                 tmp.replace(response_path)
                 logger.info("Discord update prompt answered '%s' by %s", answer, getattr(interaction.user, "id", "?"))
             except Exception as exc:
-                logger.error("Failed to write update response: %s", exc)
+                logger.error("Failed to write update response: %s", exc, exc_info=True)
+                await interaction.response.send_message(t("gateway.update.reply_failed", error=exc), ephemeral=True)
+                return
+            await self._finalize_embed(
+                interaction, color,
+                t("platform.discord.approval.by_user", label=t(label_key), user=interaction.user.display_name))
 
         @discord.ui.button(label="Yes", style=discord.ButtonStyle.green, emoji="✓")
         async def yes_btn(self, interaction: discord.Interaction, button: discord.ui.Button):

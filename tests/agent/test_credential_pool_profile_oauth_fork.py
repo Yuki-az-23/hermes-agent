@@ -1053,3 +1053,25 @@ def test_terminal_verdict_for_current_token_generation_still_persists(fleet):
     assert row["refresh_token"] == "sk-ant-ort-RT0"
     assert row["last_status"] == STATUS_DEAD
     assert pool.select() is None
+
+
+def test_strip_helper_reports_nothing_when_the_store_cannot_be_saved(tmp_path, monkeypatch, caplog):
+    """The summary is what the caller logs and tells the user was dropped; grants still on disk are not."""
+    from hermes_cli import auth
+    pdir = tmp_path / "p"
+    pdir.mkdir()
+    (pdir / "auth.json").write_text(json.dumps({
+        "version": 1,
+        "providers": {"openai-codex": {"access_token": "a", "refresh_token": "r"}},
+        "credential_pool": {"xai-oauth": [{"id": "x", "auth_type": "oauth", "access_token": "t", "refresh_token": "r"}]},
+    }))
+
+    def _disk_full(*_args, **_kwargs):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(auth, "_save_auth_store", _disk_full)
+    with caplog.at_level("WARNING"):
+        summary = auth.strip_cloned_single_use_oauth_grants(pdir)
+    assert "xai-oauth" in json.loads((pdir / "auth.json").read_text())["credential_pool"]
+    assert summary == {"pool": [], "providers": [], "files": []}
+    assert str(pdir) in caplog.text

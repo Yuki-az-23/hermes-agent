@@ -816,6 +816,8 @@ gateway:
   pause:
     resumed: "▶️ Відновлено — нова робота знову приймається."
     not_paused: "Hermes не був на паузі."
+    pause_failed: "⚠️ Не вдалося призупинити: Hermes і далі працює як звичайно ({error})."
+    resume_failed: "⚠️ Не вдалося відновити: Hermes досі на паузі ({error})."
     reason_suffix: " (причина: {reason})"
     already_paused: "⏸️ Hermes уже на паузі{suffix}. Скористайтеся `/pause off`, щоб відновити."
     paused: "⏸️ Пауза{suffix}. Нові завдання cron, kanban і шлюзу призупинено; вже розпочата робота завершується як звичайно. Скористайтеся `/pause off`, щоб відновити."

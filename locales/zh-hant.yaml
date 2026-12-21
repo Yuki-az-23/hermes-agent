@@ -816,6 +816,8 @@ gateway:
   pause:
     resumed: "▶️ 已恢復 — 重新開始接受新工作。"
     not_paused: "Hermes 並未暫停。"
+    pause_failed: "⚠️ 無法暫停：Hermes 仍在正常執行（{error}）。"
+    resume_failed: "⚠️ 無法恢復：Hermes 仍處於暫停狀態（{error}）。"
     reason_suffix: " （原因：{reason}）"
     already_paused: "⏸️ Hermes 已處於暫停狀態{suffix}。使用 `/pause off` 恢復。"
     paused: "⏸️ 已暫停{suffix}。新的排程／kanban／閘道工作將暫緩；進行中的工作會正常完成。使用 `/pause off` 恢復。"

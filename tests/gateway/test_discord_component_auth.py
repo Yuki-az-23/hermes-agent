@@ -326,3 +326,28 @@ def test_other_views_not_admin_gated():
     )
     assert sc._check_auth(_interaction(11111)) is True
 
+
+# ── an update answer the updater never received leaves the card answerable ──
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("saved", [True, False])
+async def test_update_prompt_is_answered_only_once_the_answer_is_saved(tmp_path, monkeypatch, saved):
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    response_path = tmp_path / ".update_response"
+    if not saved:
+        response_path.mkdir()  # the atomic replace onto a directory fails
+    view = UpdatePromptView(session_key="s", allowed_user_ids={"11111"})
+    interaction = _interaction(11111)
+    interaction.user.display_name = "Ops"
+    interaction.message = SimpleNamespace(embeds=[])
+    interaction.response = SimpleNamespace(edit_message=AsyncMock(), send_message=AsyncMock())
+    monkeypatch.setattr(view, "_gate", AsyncMock(return_value=True))
+
+    await view._respond(interaction, "y", None, "platform.discord.prompt.affirm")
+
+    assert view.resolved is saved
+    assert interaction.response.edit_message.await_count == int(saved)
+    assert interaction.response.send_message.await_count == int(not saved)
+    if saved:
+        assert response_path.read_text(encoding="utf-8") == "y"
